@@ -1,0 +1,28 @@
+@"
+# Raw data files (never commit to Git)
+*.parquet
+audit/*.csv
+
+# Secrets & Credentials
+*.json
+.env
+profiles.yml
+
+# dbt artifacts
+logs/
+target/
+dbt_packages/
+
+# Python / Airflow
+__pycache__/
+*.pyc
+.venv/
+venv/
+airflow/logs/
+airflow/*.db
+airflow/*.cfg
+
+# OS / Editor
+.DS_Store
+.vscode/
+"@ | Set-Content -Path .gitignore
