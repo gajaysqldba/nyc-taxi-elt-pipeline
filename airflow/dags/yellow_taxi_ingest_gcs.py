@@ -158,11 +158,12 @@ with DAG(
                     SET
                       _ingested_at = CURRENT_TIMESTAMP(),
                       _source_file = 'gs://gajay-airflow-staging-2026/nyc_taxi/raw/yellow_taxi/dt={{ logical_date.strftime("%Y-%m") }}/yellow_tripdata_{{ logical_date.strftime("%Y-%m") }}.parquet'
-                    WHERE _PARTITIONDATE = DATE('{{ logical_date.strftime("%Y-%m-01") }}');
+                    WHERE DATE_TRUNC(DATE(_PARTITIONTIME), MONTH) = DATE('{{ logical_date.strftime("%Y-%m-01") }}');
                 """,
                 "useLegacySql": False,
             }
         },
+        use_legacy_sql=False,
     )
 
 
