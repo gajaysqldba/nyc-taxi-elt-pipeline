@@ -169,6 +169,6 @@ with DAG(
 
     [download_yellow_taxi, download_taxi_zones] >> validate_uploads
     validate_uploads >> [load_yellow_taxi_to_bq, load_taxi_zones_to_bq]
-    load_yellow_taxi_to_bq >> add_audit_column
+    load_yellow_taxi_to_bq >> add_audit_columns
 
     
