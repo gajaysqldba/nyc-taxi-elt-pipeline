@@ -143,7 +143,31 @@ with DAG(
         gcp_conn_id=GCP_CONN_ID,
     )
 
+    add_audit_columns = BigQueryInsertJobOperator(
+        task_id="add_yellow_taxi_audit_columns",
+        gcp_conn_id=GCP_CONN_ID,
+        configuration={
+            "query": {
+                "query": """
+                    ALTER TABLE `de-demo-517611.raw_dev.yellow_taxi_raw`
+                      ADD COLUMN IF NOT EXISTS _ingested_at TIMESTAMP,
+                      ADD COLUMN IF NOT EXISTS _source_file STRING;
+
+                    UPDATE `de-demo-517611.raw_dev.yellow_taxi_raw`
+                    SET
+                      _ingested_at = CURRENT_TIMESTAMP(),
+                      _source_file = 'gs://gajay-airflow-staging-2026/nyc_taxi/raw/yellow_taxi/dt={{ logical_date.strftime("%Y-%m") }}/yellow_tripdata_{{ logical_date.strftime("%Y-%m") }}.parquet'
+                    WHERE _PARTITIONDATE = DATE('{{ logical_date.strftime("%Y-%m-01") }}');
+                """,
+                "useLegacySql": False,
+            }
+        },
+    )
+
+
+
     [download_yellow_taxi, download_taxi_zones] >> validate_uploads
     validate_uploads >> [load_yellow_taxi_to_bq, load_taxi_zones_to_bq]
+    load_yellow_taxi_to_bq >> add_audit_column
 
     
