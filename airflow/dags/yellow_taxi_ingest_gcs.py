@@ -120,7 +120,8 @@ with DAG(
         source_objects=[
             "nyc_taxi/raw/yellow_taxi/dt={{ logical_date.strftime('%Y-%m') }}/yellow_tripdata_{{ logical_date.strftime('%Y-%m') }}.parquet"
         ],
-        destination_project_dataset_table="de-demo-517611.raw_dev.yellow_taxi_raw",
+        destination_project_dataset_table="de-demo-517611.raw_dev.yellow_taxi_raw${{ logical_date.strftime('%Y%m') }}",
+        time_partitioning={"type": "MONTH"},  # ingestion-time partitioned by month
         source_format="PARQUET",
         write_disposition="WRITE_TRUNCATE",
         create_disposition="CREATE_IF_NEEDED",
