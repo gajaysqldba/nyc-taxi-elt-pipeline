@@ -163,7 +163,6 @@ with DAG(
                 "useLegacySql": False,
             }
         },
-        use_legacy_sql=False,
     )
 
 
