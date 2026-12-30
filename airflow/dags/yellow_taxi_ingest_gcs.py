@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.providers.google.cloud.hooks.gcs import GCSHook
+from airflow.providers.google.cloud.transfers.gcs_to_bigquery import GCSToBigQueryOperator
 
 BUCKET_NAME = "gajay-airflow-staging-2026"
 GCP_CONN_ID = "google_cloud_default"
@@ -113,4 +114,35 @@ with DAG(
         python_callable=validate_gcs_uploads,
     )
 
+    load_yellow_taxi_to_bq = GCSToBigQueryOperator(
+        task_id="load_yellow_taxi_to_bq",
+        bucket=BUCKET_NAME,
+        source_objects=[
+            "nyc_taxi/raw/yellow_taxi/dt={{ logical_date.strftime('%Y-%m') }}/yellow_tripdata_{{ logical_date.strftime('%Y-%m') }}.parquet"
+        ],
+        destination_project_dataset_table="de-demo-517611.raw_dev.yellow_taxi_raw",
+        source_format="PARQUET",
+        write_disposition="WRITE_TRUNCATE",
+        create_disposition="CREATE_IF_NEEDED",
+        schema_update_options=["ALLOW_FIELD_ADDITION"],
+        autodetect=True,
+        gcp_conn_id=GCP_CONN_ID,
+    )
+
+    load_taxi_zones_to_bq = GCSToBigQueryOperator(
+        task_id="load_taxi_zones_to_bq",
+        bucket=BUCKET_NAME,
+        source_objects=["nyc_taxi/raw/taxi_zones/taxi_zone_lookup.csv"],
+        destination_project_dataset_table="de-demo-517611.raw_dev.taxi_zones_raw",
+        source_format="CSV",
+        skip_leading_rows=1,
+        write_disposition="WRITE_TRUNCATE",
+        create_disposition="CREATE_IF_NEEDED",
+        autodetect=True,
+        gcp_conn_id=GCP_CONN_ID,
+    )
+
     [download_yellow_taxi, download_taxi_zones] >> validate_uploads
+    validate_uploads >> [load_yellow_taxi_to_bq, load_taxi_zones_to_bq]
+
+    
