@@ -1,0 +1,8 @@
+payment_type_id,payment_type_name,payment_description
+0,Unknown / Flex Fare,Automated or promotional flex-fare adjustment record
+1,Credit card,Credit card payment (tips are captured)
+2,Cash,Cash payment (tips are not captured in TLC data)
+3,No charge,No charge trip
+4,Dispute,Disputed fare
+5,Unknown,Unknown payment method
+6,Voided trip,Voided trip record

@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_yellow_taxi
+    description: >
+      Cleaned, standardized, deduplicated Yellow Taxi trips following the
+      Preserve & Flag philosophy (negative fares, zero distances, and null
+      passenger counts are kept with explicit boolean flags).
+    columns:
+      - name: trip_sk
+        description: "Deterministic INT64 surrogate key generated via FARM_FINGERPRINT across all business columns."
+        tests:
+          - unique
+          - not_null
+
+      - name: pickup_datetime
+        description: "Timestamp when the meter was engaged."
+        tests:
+          - not_null
+
+      - name: is_valid_trip_metric
+        description: "Single source of truth composite flag (TRUE when trip_distance > 0, fare_amount >= 0, and in-month pickup)."
+        tests:
+          - not_null
+
+  - name: stg_taxi_zones
+    description: "Standardized NYC TLC Taxi Zone lookup table."
+    columns:
+      - name: location_id
+        description: "Primary key identifying the TLC taxi zone."
+        tests:
+          - unique
+          - not_null
+
+      - name: borough
+        description: "NYC borough name for the zone."
+        tests:
+          - not_null
