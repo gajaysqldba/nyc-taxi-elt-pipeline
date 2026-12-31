@@ -195,7 +195,7 @@ with DAG(
         project_config=ProjectConfig("/workspaces/nyc-taxi-elt-pipeline/dbt/analytics_project"),
         profile_config=dbt_profile_config,
         execution_config=ExecutionConfig(
-            dbt_executable_path="/opt/dbt_venv/bin/dbt",
+            dbt_executable_path="/home/codespace/.python/current/bin/dbt",
         ),
     )
 
