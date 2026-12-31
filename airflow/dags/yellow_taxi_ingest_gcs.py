@@ -8,6 +8,10 @@ from airflow.operators.python import PythonOperator
 from airflow.providers.google.cloud.hooks.gcs import GCSHook
 from airflow.providers.google.cloud.transfers.gcs_to_bigquery import GCSToBigQueryOperator
 from airflow.providers.google.cloud.operators.bigquery import BigQueryInsertJobOperator
+from common.callbacks import get_failure_notifiers
+from cosmos import DbtTaskGroup, ProjectConfig, ProfileConfig, ExecutionConfig
+from cosmos.profiles import GoogleCloudServiceAccountFileProfileMapping
+
 
 BUCKET_NAME = "gajay-airflow-staging-2026"
 GCP_CONN_ID = "google_cloud_default"
@@ -95,8 +99,13 @@ with DAG(
     schedule=None,  # Manual/backfill friendly for Free Tier dev
     catchup=False,
     default_args={
-        "retries": 2,
+        "owner": "data-engineering",
+        "depends_on_past": False,
+        "retries": 3,
         "retry_delay": timedelta(minutes=2),
+        "retry_exponential_backoff": True,
+        "max_retry_delay": timedelta(minutes=15),
+        "on_failure_callback": get_failure_notifiers(),
     },
     tags=["nyc-taxi", "bronze", "DE-104"],
 ) as dag:
@@ -165,10 +174,31 @@ with DAG(
         },
     )
 
+    dbt_profile_config = ProfileConfig(
+        profile_name="analytics_project",
+        target_name="dev",
+        profile_mapping=GoogleCloudServiceAccountFileProfileMapping(
+            conn_id=GCP_CONN_ID,
+            profile_args={
+                "dataset": "staging_dev",
+                "location": "us-central1",
+            },
+        ),
+    )
 
+    dbt_transform = DbtTaskGroup(
+        group_id="dbt_transform",
+        project_config=ProjectConfig("/workspaces/nyc-taxi-elt-pipeline/dbt/analytics_project"),
+        profile_config=dbt_profile_config,
+        execution_config=ExecutionConfig(
+            dbt_executable_path="/opt/dbt_venv/bin/dbt",
+        ),
+    )
 
     [download_yellow_taxi, download_taxi_zones] >> validate_uploads
     validate_uploads >> [load_yellow_taxi_to_bq, load_taxi_zones_to_bq]
-    load_yellow_taxi_to_bq >> add_audit_columns
+    load_yellow_taxi_to_bq >> add_audit_columns >> dbt_transform
+    load_taxi_zones_to_bq >> dbt_transform
+
 
     
