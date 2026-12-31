@@ -45,7 +45,7 @@ jobs:
         run: |
           mkdir -p ~/.dbt
           cat <<EOF > ~/.dbt/profiles.yml
-          analytics_project:
+          nyc_taxi_bigquery:
             target: dev
             outputs:
               dev:
