@@ -1,0 +1,67 @@
+name: CI Pipeline
+
+on:
+  pull_request:
+    branches: [develop]
+
+jobs:
+  lint-airflow:
+    name: Lint Airflow DAGs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ruff
+        run: pip install ruff
+
+      - name: Run Ruff lint on Airflow DAGs
+        run: ruff check airflow/dags/
+
+  dbt-ci:
+    name: Compile & Test dbt
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dbt/analytics_project
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dbt-bigquery
+        run: pip install dbt-bigquery
+
+      - name: Write temporary dbt profiles.yml
+        env:
+          GCP_SA_KEY_JSON: ${{ secrets.GCP_SA_KEY_JSON }}
+        run: |
+          mkdir -p ~/.dbt
+          printf '%s\n' \
+            'nyc_taxi_bigquery:' \
+            '  target: dev' \
+            '  outputs:' \
+            '    dev:' \
+            '      type: bigquery' \
+            '      method: service-account' \
+            '      project: de-demo-517611' \
+            '      dataset: staging_dev' \
+            '      location: us-central1' \
+            '      threads: 4' \
+            '      keyfile: /tmp/gcp_sa_key.json' \
+            > ~/.dbt/profiles.yml
+          printf '%s' "$GCP_SA_KEY_JSON" > /tmp/gcp_sa_key.json
+
+      - name: Install dbt packages & parse
+        run: |
+          if [ -f packages.yml ]; then dbt deps; fi
+          dbt parse

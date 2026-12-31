@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: dim_zones
+    description: "Taxi zone lookup dimension mapped to boroughs and service zones."
+    columns:
+      - name: location_id
+        description: "Primary key for taxi zone."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_payment_types
+    description: "Dimension table describing Yellow Taxi payment methods."
+    columns:
+      - name: payment_type_id
+        description: "Primary key for payment type."
+        data_tests:
+          - unique
+          - not_null
+          - accepted_values:
+              values: [0, 1, 2, 3, 4, 5, 6]
+              quote: false
+
+  - name: dim_vendors
+    description: "Dimension table for TPEP technology vendors."
+    columns:
+      - name: vendor_id
+        description: "Primary key for vendor."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_trips
+    description: "Incremental, partitioned, and clustered fact table at the grain of one Yellow Taxi trip."
+    columns:
+      - name: trip_sk
+        description: "Deterministic surrogate key generated in staging."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: pickup_date
+        description: "Partition key derived from DATE(pickup_datetime)."
+        data_tests:
+          - not_null
+
+      - name: pickup_location_id
+        description: "Foreign key to dim_zones."
+        data_tests:
+          - relationships:
+              to: ref('dim_zones')
+              field: location_id
+
+      - name: dropoff_location_id
+        description: "Foreign key to dim_zones."
+        data_tests:
+          - relationships:
+              to: ref('dim_zones')
+              field: location_id
+
+      - name: payment_type_id
+        description: "Foreign key to dim_payment_types."
+        data_tests:
+          - relationships:
+              to: ref('dim_payment_types')
+              field: payment_type_id
+              config:
+                severity: warn
+
+      - name: is_valid_trip_metric
+        description: "Boolean quality flag carried forward from Silver."
+        data_tests:
+          - not_null
+
+  - name: mart_daily_borough_revenue
+    description: "Daily end-of-day revenue roll-up by borough and payment type for BI dashboards."
+    columns:
+      - name: pickup_date
+        data_tests:
+          - not_null
+      - name: pickup_borough
+        data_tests:
+          - not_null
+      - name: payment_type_name
+        data_tests:
+          - not_null
+      - name: total_trips
+        data_tests:
+          - not_null
