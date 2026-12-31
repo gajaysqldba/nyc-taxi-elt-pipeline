@@ -1,6 +1,8 @@
 from datetime import datetime
-from airflow import DAG
+
 from airflow.providers.google.cloud.operators.gcs import GCSListObjectsOperator
+
+from airflow import DAG
 
 with DAG(
     dag_id="smoke_test_gcs",
